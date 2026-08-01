@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>I Love You Sayang</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; }
+  html, body {
+    width:100%; height:100%;
+    background:#000;
+    overflow:hidden;
+    font-family: 'Comic Sans MS', cursive, sans-serif;
+  }
+  canvas { position:absolute; top:0; left:0; }
+
+  #matrix { z-index:1; opacity:0.5; }
+  #heart  { z-index:2; }
+
+  .center-text {
+    position:absolute;
+    top:50%; left:50%;
+    transform:translate(-50%, -50%);
+    z-index:5;
+    text-align:center;
+    color:#ff4d6d;
+    text-shadow: 0 0 8px #ff4d6d, 0 0 20px #ff0033;
+    opacity:0;
+  }
+  .center-text.show {
+    animation: fadeIn 2s ease-in forwards;
+  }
+  .center-text h1 {
+    font-size: clamp(24px, 6vw, 48px);
+    letter-spacing: 2px;
+  }
+  .center-text p {
+    margin-top:10px;
+    font-size: clamp(12px, 3vw, 16px);
+    color:#ffb3c1;
+    opacity:0.9;
+  }
+  @keyframes fadeIn {
+    from { opacity:0; transform:translate(-50%, -40%); }
+    to   { opacity:1; transform:translate(-50%, -50%); }
+  }
+
+  /* ===== Matrix decode reveal text ===== */
+  #decodeText {
+    position:absolute;
+    top:50%; left:50%;
+    transform:translate(-50%, -50%);
+    z-index:4;
+    display:flex;
+    flex-wrap:wrap;
+    justify-content:center;
+    gap:2px;
+    max-width:90vw;
+    font-family: 'Courier New', monospace;
+    font-weight:bold;
+    font-size: clamp(20px, 5vw, 40px);
+    color:#ff4d6d;
+    text-shadow: 0 0 8px #ff4d6d;
+  }
+  #decodeText span {
+    display:inline-block;
+    min-width:0.6em;
+    text-align:center;
+  }
+
+  #overlay {
+    position:absolute;
+    bottom:20px; left:50%;
+    transform:translateX(-50%);
+    z-index:5;
+    color:#888;
+    font-size:12px;
+    opacity:0.7;
+  }
+
+  #musicBtn {
+    position:absolute;
+    top:16px; right:16px;
+    z-index:6;
+    background:rgba(255,77,109,0.15);
+    border:1px solid #ff4d6d;
+    color:#ff4d6d;
+    border-radius:50%;
+    width:44px; height:44px;
+    font-size:18px;
+    cursor:pointer;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    transition: background 0.2s;
+  }
+  #musicBtn:hover { background:rgba(255,77,109,0.35); }
+  #musicBtn.spinning { animation: spin 4s linear infinite; }
+  @keyframes spin { from { transform:rotate(0deg);} to { transform:rotate(360deg);} }
+</style>
+</head>
+<body>
+
+<canvas id="matrix"></canvas>
+<canvas id="heart"></canvas>
+
+<div id="decodeText"></div>
+
+<div class="center-text" id="mainText">
+  <h1>I Love You&#10084; Alfino Adriantha</h1>
+</div>
+
+<div id="overlay">click / tap anywhere &hearts;</div>
+
+<!-- Taruh file lagu kamu (mp3) di folder yang sama dengan nama "song.mp3" -->
+<audio id="bgMusic" src="song.mp3" loop preload="auto"></audio>
+<button id="musicBtn" title="Play/Pause musik">&#9835;</button>
+
+<script>
+/* ============ MATRIX RAIN BACKGROUND ============ */
+const matrixCanvas = document.getElementById('matrix');
+const mctx = matrixCanvas.getContext('2d');
+
+function resizeCanvases() {
+  matrixCanvas.width = window.innerWidth;
+  matrixCanvas.height = window.innerHeight;
+  heartCanvas.width = window.innerWidth;
+  heartCanvas.height = window.innerHeight;
+}
+
+const chars = "01❤HEARTLOVEXOXO♥☆✧";
+const charArr = chars.split("");
+const fontSize = 16;
+let columns = Math.floor(window.innerWidth / fontSize);
+let drops = new Array(columns).fill(1);
+
+function drawMatrix() {
+  mctx.fillStyle = "rgba(0,0,0,0.08)";
+  mctx.fillRect(0, 0, matrixCanvas.width, matrixCanvas.height);
+
+  mctx.fillStyle = "#ff4d6d";
+  mctx.font = fontSize + "px monospace";
+
+  for (let i = 0; i < drops.length; i++) {
+    const text = charArr[Math.floor(Math.random() * charArr.length)];
+    mctx.fillText(text, i * fontSize, drops[i] * fontSize);
+
+    if (drops[i] * fontSize > matrixCanvas.height && Math.random() > 0.975) {
+      drops[i] = 0;
+    }
+    drops[i]++;
+  }
+}
+setInterval(drawMatrix, 50);
+
+/* ============ HEART PARTICLE ANIMATION ============ */
+const heartCanvas = document.getElementById('heart');
+const hctx = heartCanvas.getContext('2d');
+
+function heartPosition(rad) {
+  return [
+    Math.pow(Math.sin(rad), 3),
+    -(15 * Math.cos(rad) - 5 * Math.cos(2 * rad) - 2 * Math.cos(3 * rad) - Math.cos(4 * rad))
+  ];
+}
+
+function scaleAndTranslate(pos, sx, sy, dx, dy) {
+  return [dx + pos[0] * sx, dy + pos[1] * sy];
+}
+
+let traceCount = 3000;
+let pointsOrigin = [];
+const dr = 0.3;
+
+for (let i = 0; i < Math.PI * 2; i += dr) pointsOrigin.push(scaleAndTranslate(heartPosition(i), 210, 13, 0, 0));
+for (let i = 0; i < Math.PI * 2; i += dr) pointsOrigin.push(scaleAndTranslate(heartPosition(i), 150, 9, 0, 0));
+for (let i = 0; i < Math.PI * 2; i += dr) pointsOrigin.push(scaleAndTranslate(heartPosition(i), 90, 5, 0, 0));
+
+const heartPointsCount = pointsOrigin.length;
+let targetPoints = [];
+
+function pulse(kx, ky) {
+  for (let i = 0; i < pointsOrigin.length; i++) {
+    targetPoints[i] = [];
+    targetPoints[i][0] = kx * pointsOrigin[i][0] + heartCanvas.width / 2;
+    targetPoints[i][1] = ky * pointsOrigin[i][1] + heartCanvas.height / 2;
+  }
+}
+
+let e = [];
+for (let i = 0; i < heartPointsCount; i++) {
+  const x = Math.random() * heartCanvas.width;
+  const y = Math.random() * heartCanvas.height;
+  e.push({
+    vx: 0, vy: 0, R: 2,
+    speed: Math.random() + 5,
+    q: Math.floor(Math.random() * heartPointsCount),
+    D: 2 * (i % 2) - 1,
+    force: 0.2 * Math.random() + 0.7,
+    f: "hsl(" + (340 + Math.random() * 20) + ",100%," + (60 + Math.random() * 20) + "%)",
+    trace: []
+  });
+  for (let k = 0; k < 10; k++) e[i].trace.push({x, y});
+}
+
+let time = 0;
+function heartLoop() {
+  const n = -Math.cos(time);
+  pulse((1 + n) * 0.5, (1 + n) * 0.5);
+  time += ((Math.sin(time)) < 0 ? 9 : (n > 0.8) ? 0.2 : 1) * 0.06;
+
+  hctx.fillStyle = "rgba(0,0,0,0.15)";
+  hctx.fillRect(0, 0, heartCanvas.width, heartCanvas.height);
+
+  for (let i = e.length; i--;) {
+    const u = e[i];
+    const q = targetPoints[u.q];
+    const dx = u.trace[0].x - q[0];
+    const dy = u.trace[0].y - q[1];
+    const length = Math.sqrt(dx * dx + dy * dy);
+
+    if (length < 10) {
+      if (Math.random() > 0.95) {
+        u.q = Math.floor(Math.random() * heartPointsCount);
+      } else {
+        if (Math.random() > 0.99) u.D *= -1;
+        u.q += u.D;
+        u.q %= heartPointsCount;
+        if (u.q < 0) u.q += heartPointsCount;
+      }
+    }
+
+    u.vx += (-dx / length) * u.speed;
+    u.vy += (-dy / length) * u.speed;
+    u.vx *= 0.92;
+    u.vy *= 0.92;
+
+    u.trace[0].x += u.vx;
+    u.trace[0].y += u.vy;
+
+    for (let k = 0; k < u.trace.length - 1;) {
+      const T1 = u.trace[k];
+      const T2 = u.trace[++k];
+      T2.x -= (T2.x - T1.x) * 0.4;
+      T2.y -= (T2.y - T1.y) * 0.4;
+    }
+
+    hctx.fillStyle = u.f;
+    for (let k = 0; k < u.trace.length; k++) {
+      hctx.fillRect(u.trace[k].x, u.trace[k].y, 1, 1);
+    }
+  }
+
+  requestAnimationFrame(heartLoop);
+}
+
+resizeCanvases();
+window.addEventListener('resize', resizeCanvases);
+
+/* ============ MATRIX DECODE TEXT EFFECT ============ */
+const decodeEl = document.getElementById('decodeText');
+const mainTextEl = document.getElementById('mainText');
+const message = "ALFINO ADRIANTHA";
+const scrambleChars = "!<>-_\\/[]{}—=+*^?#01❤";
+
+// build spans
+const letterSpans = message.split("").map(ch => {
+  const span = document.createElement('span');
+  span.textContent = ch === " " ? "\u00A0" : ch;
+  decodeEl.appendChild(span);
+  return { el: span, final: ch, locked: ch === " " };
+});
+
+function randomChar() {
+  return scrambleChars[Math.floor(Math.random() * scrambleChars.length)];
+}
+
+let decodeFrame = 0;
+const decodeInterval = setInterval(() => {
+  decodeFrame++;
+  letterSpans.forEach((letter, idx) => {
+    if (letter.locked) return;
+    // each letter locks in progressively, staggered
+    if (decodeFrame > idx * 3 + 10) {
+      letter.locked = true;
+      letter.el.textContent = letter.final;
+      letter.el.style.color = "#ff4d6d";
+    } else {
+      letter.el.textContent = randomChar();
+    }
+  });
+
+  if (letterSpans.every(l => l.locked)) {
+    clearInterval(decodeInterval);
+    // hold the decoded message briefly, then transition to heart scene
+    setTimeout(() => {
+      decodeEl.style.transition = "opacity 1s ease-out";
+      decodeEl.style.opacity = "0";
+      heartLoop();
+      mainTextEl.classList.add('show');
+    }, 900);
+  }
+}, 60);
+
+/* ============ BACKGROUND MUSIC CONTROL ============ */
+const bgMusic = document.getElementById('bgMusic');
+const musicBtn = document.getElementById('musicBtn');
+let musicPlaying = false;
+
+function toggleMusic() {
+  if (musicPlaying) {
+    bgMusic.pause();
+    musicBtn.classList.remove('spinning');
+    musicPlaying = false;
+  } else {
+    bgMusic.play().catch(() => {
+      // file lagu belum ada / browser blokir autoplay
+      console.log('Taruh file song.mp3 di folder yang sama untuk mengaktifkan musik.');
+    });
+    musicBtn.classList.add('spinning');
+    musicPlaying = true;
+  }
+}
+
+musicBtn.addEventListener('click', (e) => {
+  e.stopPropagation(); // biar klik tombol musik tidak memicu ledakan hati
+  toggleMusic();
+});
+
+// coba autoplay musik begitu user pertama kali klik di mana saja di halaman
+document.addEventListener('click', function autoStartMusic() {
+  if (!musicPlaying) {
+    bgMusic.play().then(() => {
+      musicPlaying = true;
+      musicBtn.classList.add('spinning');
+    }).catch(() => {});
+  }
+  document.removeEventListener('click', autoStartMusic);
+}, { once: true });
+
+/* ============ INTERACTION: BURST OF HEARTS ON CLICK ============ */
+document.addEventListener('click', (ev) => {
+  for (let i = 0; i < 12; i++) {
+    const heart = document.createElement('div');
+    heart.innerText = '❤';
+    heart.style.position = 'fixed';
+    heart.style.left = ev.clientX + 'px';
+    heart.style.top = ev.clientY + 'px';
+    heart.style.fontSize = (Math.random() * 20 + 12) + 'px';
+    heart.style.color = `hsl(${340 + Math.random() * 20}, 100%, 65%)`;
+    heart.style.pointerEvents = 'none';
+    heart.style.zIndex = 10;
+    heart.style.transition = 'transform 1.2s ease-out, opacity 1.2s ease-out';
+    document.body.appendChild(heart);
+
+    requestAnimationFrame(() => {
+      const angle = Math.random() * Math.PI * 2;
+      const dist = Math.random() * 100 + 50;
+      heart.style.transform = `translate(${Math.cos(angle) * dist}px, ${Math.sin(angle) * dist - 80}px) scale(0.5)`;
+      heart.style.opacity = '0';
+    });
+
+    setTimeout(() => heart.remove(), 1300);
+  }
+});
+</script>
+</body>
+</html>
